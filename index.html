@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART CERMAT - Aplikasi Kuis Cerdas Cermat Multiplayer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- jsPDF Library for Exporting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            navy: '#0B192C',
+                            navyLight: '#1E3E62',
+                            gold: '#FFD700',
+                            goldHover: '#E6C200',
+                            cream: '#F1DEC9',
+                            darkBg: '#0F172A',
+                            darkCard: '#1E293B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E3E62;
+            border-radius: 3px;
+        }
+        .glow-gold {
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(30, 62, 98, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-brand-darkBg dark:text-slate-100 min-h-full flex flex-col transition-colors duration-200">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-brand-navy text-white px-6 py-4 shadow-md flex justify-between items-center z-10">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-br from-brand-gold to-yellow-500 text-brand-navy p-2.5 rounded-xl font-extrabold text-xl shadow-lg flex items-center justify-center w-11 h-11">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-wider text-brand-gold flex items-center gap-2">
+                    <span id="headerSchoolName">SMART CERMAT</span>
+                </h1>
+                <p class="text-xs text-slate-300">Sistem Kuis Cerdas Cermat Multiplayer Realtime</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            <!-- School Name Customizer (Click to Change) -->
+            <button onclick="changeSchoolName()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 transition hidden md:flex items-center gap-1.5" id="btnCustomSchool">
+                <i class="fa-solid fa-school"></i> Atur Sekolah
+            </button>
+            <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-brand-gold transition-all" title="Ubah Tema">
+                <i class="fa-solid fa-moon dark:hidden"></i>
+                <i class="fa-solid fa-sun hidden dark:inline"></i>
+            </button>
+            <button onclick="toggleFullscreen()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all" title="Layar Penuh">
+                <i class="fa-solid fa-expand"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Container -->
+    <main class="flex-grow flex flex-col p-4 md:p-6 max-w-7xl mx-auto w-full justify-center">
+        
+        <!-- Loading overlay -->
+        <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white transition-opacity duration-300 hidden">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-brand-gold mb-4"></div>
+            <p class="text-lg font-semibold tracking-wide" id="loadingText">Menghubungkan ke server...</p>
+        </div>
+
+        <!-- Notification Banner -->
+        <div id="toast" class="fixed top-6 right-6 z-50 transform translate-y-[-150%] transition-transform duration-300 max-w-md bg-white dark:bg-slate-800 border-l-4 border-brand-gold p-4 rounded-r-xl shadow-xl flex items-start gap-3 hidden">
+            <div class="text-brand-gold mt-0.5" id="toastIcon">
+                <i class="fa-solid fa-circle-info text-xl"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 dark:text-white" id="toastTitle">Pemberitahuan</h4>
+                <p class="text-sm text-slate-600 dark:text-slate-300 mt-0.5" id="toastMsg"></p>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 1: LANDING & LOGIN ==================== -->
+        <div id="screenLanding" class="grid md:grid-cols-12 gap-8 items-center py-6">
+            <div class="md:col-span-7 space-y-6 text-center md:text-left">
+                <span class="bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider">
+                    ⚡ Realtime Firebase & Multi-Device
+                </span>
+                <h2 class="text-4xl md:text-5xl font-extrabold text-brand-navy dark:text-white leading-tight">
+                    Pertandingan Cerdas Cermat Sekolah Jadi Lebih <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-gold to-yellow-500">Seru & Interaktif!</span>
+                </h2>
+                <p class="text-slate-600 dark:text-slate-300 text-base md:text-lg leading-relaxed">
+                    Ubah sistem cerdas cermat konvensional sekolah Anda menjadi platform digital modern. Mendukung bel rebutan realtime, sinkronisasi otomatis, papan skor otomatis, dan kendali juri terpusat.
+                </p>
+                <div class="flex flex-wrap gap-4 justify-center md:justify-start pt-2">
+                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl text-sm font-medium">
+                        <i class="fa-solid fa-users text-blue-500"></i> Maksimal 4 Tim
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl text-sm font-medium">
+                        <i class="fa-solid fa-bolt text-amber-500"></i> Buzzer Rebutan Realtime
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl text-sm font-medium">
+                        <i class="fa-solid fa-chart-simple text-emerald-500"></i> Live Scoreboard
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-5">
+                <div class="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 glow-blue">
+                    <!-- Tabs Selection -->
+                    <div class="flex bg-slate-100 dark:bg-slate-900 p-1.5 rounded-xl mb-6">
+                        <button onclick="switchLandingTab('join')" id="tabJoin" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-white dark:bg-slate-800 shadow text-brand-navy dark:text-white">
+                            <i class="fa-solid fa-sign-in-alt mr-1.5"></i>Gabung Tim
+                        </button>
+                        <button onclick="switchLandingTab('host')" id="tabHost" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all text-slate-500 dark:text-slate-400">
+                            <i class="fa-solid fa-user-shield mr-1.5"></i>Host / Juri
+                        </button>
+                    </div>
+
+                    <!-- TAB PANELS -->
+                    <!-- Panel 1: Join Team -->
+                    <div id="panelJoin" class="space-y-4">
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">Masuk sebagai Peserta</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Minta Kode Room dari Host/Juri Anda untuk mulai bergabung ke permainan.</p>
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Nama Tim Anda</label>
+                            <input type="text" id="playerTeamName" placeholder="Contoh: TIM ELANG / KELAS XI IPA" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-gold focus:outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Kode Room</label>
+                            <input type="text" id="playerRoomCode" placeholder="Masukkan 5 digit kode" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-gold focus:outline-none tracking-widest font-bold uppercase transition">
+                        </div>
+                        <button onclick="joinRoomAction()" class="w-full mt-2 bg-gradient-to-r from-brand-navy to-brand-navyLight text-white dark:from-brand-navyLight dark:to-blue-900 font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl hover:opacity-95 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-right-to-bracket text-brand-gold"></i> Gabung Pertandingan
+                        </button>
+                    </div>
+
+                    <!-- Panel 2: Host Room -->
+                    <div id="panelHost" class="space-y-4 hidden">
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">Masuk sebagai Host/Juri</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Buat room baru sebagai juri utama untuk memandu jalannya kuis cerdas cermat.</p>
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Nama Juri / Host</label>
+                            <input type="text" id="hostName" placeholder="Contoh: Pak Budi Santoso" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-gold focus:outline-none transition">
+                        </div>
+                        <button onclick="createRoomAction()" class="w-full mt-2 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-brand-navy font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus-circle text-lg"></i> Buat Room Baru
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 2: LOBBY ROOM (HOST & PLAYER REUNITE) ==================== -->
+        <div id="screenLobby" class="hidden max-w-4xl mx-auto w-full space-y-6">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-xl border border-slate-100 dark:border-slate-700">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4 border-b border-slate-100 dark:border-slate-700 pb-5">
+                    <div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">RUANG TUNGGU</span>
+                        <h3 class="text-2xl font-bold text-brand-navy dark:text-white mt-1">Menunggu Peserta Bergabung</h3>
+                    </div>
+                    <div class="bg-gradient-to-br from-brand-navy to-brand-navyLight dark:from-slate-900 dark:to-slate-800 text-white px-6 py-3 rounded-2xl flex flex-col items-center shadow-lg border border-brand-gold/30">
+                        <span class="text-xs uppercase tracking-wider text-slate-300">KODE ROOM</span>
+                        <span id="lobbyCodeDisplay" class="text-3xl font-black text-brand-gold tracking-widest">-----</span>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6 pt-6">
+                    <div>
+                        <h4 class="font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-users text-blue-500"></i> Tim Terdaftar (<span id="lobbyCount">0</span>/4)
+                        </h4>
+                        <div id="lobbyTeamsList" class="space-y-3">
+                            <!-- Team list items dynamically populated -->
+                            <div class="text-center py-8 text-slate-400 dark:text-slate-500 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                                <i class="fa-solid fa-users-slash text-3xl mb-2"></i>
+                                <p class="text-xs">Belum ada tim yang bergabung</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-900 p-5 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-info text-amber-500"></i> Aturan Permainan
+                            </h4>
+                            <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-2 list-disc list-inside">
+                                <li>Maksimal peserta adalah 4 tim dalam satu room.</li>
+                                <li><strong>Mode Biasa:</strong> Hanya tim terpilih yang bisa menjawab soal.</li>
+                                <li><strong>Mode Rebutan:</strong> Siapa cepat menekan tombol BEL akan mendapat giliran menjawab.</li>
+                                <li>Skor akan diperbarui secara otomatis oleh Host/Juri.</li>
+                            </ul>
+                        </div>
+
+                        <!-- Action Button depending on Role -->
+                        <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+                            <!-- Host Control View -->
+                            <div id="lobbyHostControl" class="hidden space-y-3">
+                                <p class="text-xs text-amber-600 dark:text-amber-400 font-semibold mb-2 flex items-center gap-1">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Klik mulai setelah minimal ada 1 tim bergabung.
+                                </p>
+                                <button onclick="startGameAction()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold py-3 px-5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-circle-play text-lg"></i> Mulai Kuis Sekarang
+                                </button>
+                            </div>
+                            <!-- Player Waiting View -->
+                            <div id="lobbyPlayerControl" class="hidden text-center py-2">
+                                <div class="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-400 text-xs font-bold rounded-lg animate-pulse">
+                                    <i class="fa-solid fa-spinner animate-spin"></i> Menunggu Host Memulai Kuis...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 3: HOST DASHBOARD (CONTROL CENTER) ==================== -->
+        <div id="screenHostDashboard" class="hidden grid lg:grid-cols-12 gap-6 w-full">
+            <!-- Left Side: Control Panel (Col 8) -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- Status Bar & Timer Control -->
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-md border border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-3 h-3 bg-red-500 rounded-full animate-ping"></span>
+                        <div>
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">HOST / JURI CONTROL</span>
+                            <h3 class="text-lg font-extrabold text-brand-navy dark:text-white" id="hostRoomDisplay">ROOM : -----</h3>
+                        </div>
+                    </div>
+                    <!-- Current Mode Switch -->
+                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 p-1.5 rounded-xl">
+                        <button onclick="setGameMode('biasa')" id="btnModeBiasa" class="px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-white dark:bg-slate-800 shadow text-brand-navy dark:text-white">
+                            BIASA
+                        </button>
+                        <button onclick="setGameMode('rebutan')" id="btnModeRebutan" class="px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 dark:text-slate-400">
+                            🔥 REBUTAN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Question Box -->
+                <div class="bg-gradient-to-br from-brand-navy to-brand-navyLight text-white p-6 rounded-2xl shadow-xl border border-brand-gold/20 relative overflow-hidden">
+                    <div class="absolute right-4 top-4 opacity-10 text-9xl font-black">?</div>
+                    <div class="relative z-10 space-y-4">
+                        <div class="flex justify-between items-center flex-wrap gap-2">
+                            <span class="bg-brand-gold text-brand-navy font-extrabold text-xs px-2.5 py-1 rounded-full uppercase tracking-wide" id="hostQCategory">Kategori: Umum</span>
+                            <span class="text-xs text-slate-300 font-semibold" id="hostQDifficulty">Tingkat: Sedang</span>
+                        </div>
+                        <h2 class="text-2xl font-bold min-h-[60px]" id="hostQuestionText">Memuat pertanyaan...</h2>
+                        <div class="bg-brand-navy/60 p-3 rounded-lg border border-white/10 flex items-center gap-2">
+                            <i class="fa-solid fa-key text-brand-gold"></i>
+                            <span class="text-xs text-slate-300">Jawaban Benar:</span>
+                            <strong class="text-brand-gold text-sm" id="hostCorrectAnswer">Belum Ada</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timer & Ring Controls -->
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-md border border-slate-100 dark:border-slate-700">
+                    <h4 class="font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center justify-between">
+                        <span><i class="fa-solid fa-stopwatch text-indigo-500 mr-2"></i>Kontrol Timer & Buzzer</span>
+                        <span id="hostTimerText" class="text-2xl font-black text-indigo-600 dark:text-indigo-400">00s</span>
+                    </h4>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <button onclick="startTimer(5)" class="py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-sm transition">
+                            ⏱️ 5 Detik
+                        </button>
+                        <button onclick="startTimer(10)" class="py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-sm transition">
+                            ⏱️ 10 Detik
+                        </button>
+                        <button onclick="startTimer(30)" class="py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-sm transition">
+                            ⏱️ 30 Detik
+                        </button>
+                        <button onclick="resetTimer()" class="py-2.5 bg-red-100 hover:bg-red-200 dark:bg-red-950/40 dark:hover:bg-red-950 text-red-600 dark:text-red-400 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-rotate"></i> Reset
+                        </button>
+                    </div>
+
+                    <!-- Buzz In Winner Box (Rebutan Mode Only) -->
+                    <div id="buzzerWinnerBox" class="mt-4 p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl hidden flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-gold text-brand-navy font-bold animate-bounce text-lg">🔔</span>
+                            <div>
+                                <h5 class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Buzzer Tercepat</h5>
+                                <p class="font-extrabold text-brand-navy dark:text-white text-lg" id="buzzerWinnerTeam">Nama Tim</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="grantAnsweringRights()" class="bg-brand-navy text-white hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-lg transition">
+                                Beri Hak Jawab
+                            </button>
+                            <button onclick="resetBuzzer()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition">
+                                Reset Bel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Answer Submissions (Realtime) -->
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-md border border-slate-100 dark:border-slate-700">
+                    <h4 class="font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane text-emerald-500"></i> Jawaban Peserta Masuk
+                    </h4>
+                    <div id="hostLiveAnswers" class="space-y-3">
+                        <!-- Submissions dynamically loaded here -->
+                        <p class="text-xs text-slate-400 text-center py-4">Belum ada jawaban terkumpul.</p>
+                    </div>
+                </div>
+
+                <!-- Database / Question Management Drawer -->
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-md border border-slate-100 dark:border-slate-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-list text-brand-gold"></i> Database Soal Kuis
+                        </h4>
+                        <button onclick="toggleAddQuestionModal(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+                            <i class="fa-solid fa-plus"></i> Tambah Soal
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-100 dark:border-slate-700 text-slate-400 uppercase font-bold">
+                                    <th class="py-2">No</th>
+                                    <th class="py-2">Soal</th>
+                                    <th class="py-2">Jawaban Benar</th>
+                                    <th class="py-2">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hostQuestionsTable" class="divide-y divide-slate-100 dark:divide-slate-700">
+                                <!-- Dynamic Questions -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Leaderboard & Game Ends (Col 4) -->
+            <div class="lg:col-span-4 space-y-6">
+                <!-- Scoreboard Card -->
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-md border border-slate-100 dark:border-slate-700">
+                    <h4 class="font-bold text-slate-700 dark:text-slate-300 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-ranking-star text-brand-gold"></i> Live Scoreboard
+                    </h4>
+                    <div id="hostLeaderboardList" class="space-y-3">
+                        <!-- Ranked Teams -->
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 flex gap-2">
+                        <button onclick="playSFX('bell')" class="flex-1 py-2 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-bold rounded-lg text-xs hover:bg-slate-200 transition">
+                            🔔 Bel Manual
+                        </button>
+                        <button onclick="exportToPDF()" class="flex-1 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-bold rounded-lg text-xs hover:opacity-90 transition">
+                            📊 Ekspor PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation Controls -->
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-md border border-slate-100 dark:border-slate-700 space-y-3">
+                    <h4 class="font-bold text-slate-700 dark:text-slate-300 mb-2">Navigasi Kuis</h4>
+                    <button onclick="nextQuestionAction()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-forward-step"></i> Pindah ke Soal Berikutnya
+                    </button>
+                    <button onclick="randomizeQuestions()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-950 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition">
+                        🔀 Acak Urutan Soal
+                    </button>
+                    <button onclick="endGameAction()" class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-flag-checkered"></i> Akhiri Pertandingan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 4: PLAYER DASHBOARD ==================== -->
+        <div id="screenPlayerDashboard" class="hidden max-w-2xl mx-auto w-full space-y-6">
+            <!-- Header Status -->
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-md border border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="h-10 w-10 rounded-full bg-brand-navy dark:bg-slate-700 flex items-center justify-center text-brand-gold font-bold" id="playerAvatar">
+                        T
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium">Anda Bermain Sebagai</span>
+                        <h4 class="font-extrabold text-brand-navy dark:text-white" id="playerTeamDisplay">NAMA TIM</h4>
+                    </div>
+                </div>
+                <!-- Mini Score Info -->
+                <div class="text-right">
+                    <span class="text-xs text-slate-400">Skor Anda</span>
+                    <h3 class="text-xl font-black text-brand-gold" id="playerScoreDisplay">0</h3>
+                </div>
+            </div>
+
+            <!-- Active Question Player Panel -->
+            <div class="bg-gradient-to-br from-brand-navy to-brand-navyLight text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="bg-brand-gold/20 text-brand-gold border border-brand-gold/30 text-xs px-2.5 py-1 rounded-full font-bold uppercase" id="playerQCategory">UMUM</span>
+                    <div class="flex items-center gap-1.5 text-xs text-slate-300 font-semibold bg-white/10 px-2.5 py-1 rounded-full">
+                        <i class="fa-regular fa-clock"></i> <span id="playerTimerText">00s</span>
+                    </div>
+                </div>
+                <h3 class="text-xl md:text-2xl font-bold mb-4 min-h-[50px] leading-relaxed" id="playerQuestionText">Menunggu Pertanyaan Pertama...</h3>
+                <div class="h-1.5 bg-white/10 w-full rounded-full overflow-hidden">
+                    <div class="bg-brand-gold h-full w-full transition-all duration-1000" id="playerTimerProgress"></div>
+                </div>
+            </div>
+
+            <!-- BUZZ IN REBUTAN PANEL -->
+            <div id="playerBuzzerSection" class="hidden text-center space-y-3">
+                <p class="text-xs font-bold text-amber-500 uppercase tracking-widest animate-pulse">🔥 MODE REBUTAN AKTIF - TEKAN BEL SEKARANG!</p>
+                <button id="btnPlayerBuzz" onclick="buzzInAction()" class="w-full h-44 rounded-2xl bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 border-b-8 border-red-800 text-white font-black text-4xl shadow-2xl active:translate-y-1 active:border-b-2 transition-all flex flex-col justify-center items-center gap-2">
+                    <span class="text-6xl animate-bounce">🔔</span>
+                    BEL REBUT
+                </button>
+            </div>
+
+            <!-- RESPONSE WRITING PANEL -->
+            <div id="playerResponseSection" class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg border border-slate-100 dark:border-slate-700 space-y-4">
+                <div id="playerResponseStatus" class="bg-indigo-50 dark:bg-indigo-950/20 text-indigo-800 dark:text-indigo-400 p-3 rounded-xl text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-pen-fancy"></i> <span id="playerResponseStatusMsg">Tuliskan jawaban terbaik tim Anda di bawah ini!</span>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Jawaban Anda</label>
+                    <input type="text" id="playerAnswerInput" placeholder="Ketik jawaban tim Anda di sini..." class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-gold focus:outline-none transition font-semibold text-lg">
+                </div>
+                
+                <button id="btnPlayerSubmit" onclick="submitAnswerAction()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i> Kirim Jawaban
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 5: GAME OVER / LEADERBOARD END ==================== -->
+        <div id="screenGameOver" class="hidden max-w-2xl mx-auto w-full text-center space-y-8 py-6">
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-700 relative overflow-hidden">
+                <!-- Podiums / Visual Winner -->
+                <div class="absolute -top-10 -left-10 w-40 h-40 bg-brand-gold/10 rounded-full blur-2xl"></div>
+                <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-500/10 rounded-full blur-2xl"></div>
+
+                <div class="relative z-10 space-y-6">
+                    <div class="text-6xl">🏆</div>
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-white">Pertandingan Selesai!</h2>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm max-w-md mx-auto">Selamat kepada seluruh peserta yang sudah berkompetisi dengan luar biasa hari ini. Berikut adalah klasemen akhir.</p>
+                    
+                    <div id="podiumList" class="space-y-3 pt-4">
+                        <!-- Podiums will load here -->
+                    </div>
+
+                    <div class="pt-6 flex gap-3 max-w-sm mx-auto">
+                        <button onclick="exportToPDF()" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-pdf"></i> Ekspor Laporan PDF
+                        </button>
+                        <button onclick="restartLobby()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-950 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-sm transition">
+                            <i class="fa-solid fa-rotate-right"></i> Main Lagi
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER & CREDITS -->
+    <footer class="bg-brand-navy text-slate-400 text-center py-4 text-xs border-t border-slate-800">
+        <p>&copy; 2026 <span id="footerSchoolName">SMART CERMAT</span> - Aplikasi Kuis Cerdas Cermat Multiplayer Realtime.</p>
+    </footer>
+
+    <!-- ADD QUESTION MODAL (HOST UTILITY) -->
+    <div id="addQuestionModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-700 max-w-md w-full space-y-4">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">Tambah Soal Baru</h3>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kategori</label>
+                    <input type="text" id="modalCategory" placeholder="Contoh: Matematika, IPA" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Pertanyaan</label>
+                    <textarea id="modalQuestion" placeholder="Masukkan pertanyaan kuis..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white h-20"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Jawaban Benar</label>
+                    <input type="text" id="modalCorrectAnswer" placeholder="Jawaban akurat..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tingkat Kesulitan</label>
+                    <select id="modalDifficulty" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white">
+                        <option value="Mudah">Mudah</option>
+                        <option value="Sedang">Sedang</option>
+                        <option value="Sukar">Sukar</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-3">
+                <button onclick="toggleAddQuestionModal(false)" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-900 dark:text-slate-300 font-bold rounded-xl text-sm transition">
+                    Batal
+                </button>
+                <button onclick="addQuestionAction()" class="flex-1 py-2 bg-brand-navy hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition">
+                    Simpan Soal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================== FIREBASE SDKS =================================== -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, updateDoc, deleteDoc, arrayUnion, runTransaction } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // Firebase Configuration (Using provided runtime configuration)
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-cermat-app';
+
+        // State variables
+        let currentUser = null;
+        let role = ''; // 'host' or 'player'
+        let currentRoomId = '';
+        let unsubscribeRoomListener = null;
+        let activeRoomData = null;
+        let activeQuestions = [];
+        let schoolName = localStorage.getItem('schoolName') || 'SMART CERMAT';
+
+        // Sample initial quiz database
+        const defaultQuestions = [
+            { id: 'q1', category: 'Matematika', question: 'Berapakah hasil dari 15 dikali 4 dikurangi 20?', correctAnswer: '40', difficulty: 'Mudah' },
+            { id: 'q2', category: 'Sains', question: 'Planet apakah yang paling dekat dengan matahari?', correctAnswer: 'Merkurius', difficulty: 'Mudah' },
+            { id: 'q3', category: 'Sejarah', question: 'Pada tahun berapakah Indonesia memproklamasikan kemerdekaannya?', correctAnswer: '1945', difficulty: 'Mudah' },
+            { id: 'q4', category: 'Bahasa Indonesia', question: 'Apakah antonim dari kata "Cepat"?', correctAnswer: 'Lambat', difficulty: 'Mudah' },
+            { id: 'q5', category: 'Umum', question: 'Apakah mata uang negara Jepang?', correctAnswer: 'Yen', difficulty: 'Sedang' }
+        ];
+
+        // Web Audio API Sound Generator (No external files needed)
+        window.playSFX = function(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.2); // G5
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.5);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(80, ctx.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.4);
+                } else if (type === 'buzz') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(330, ctx.currentTime); // E4
+                    osc.frequency.setValueAtTime(440, ctx.currentTime + 0.15); // A4
+                    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.3);
+                } else if (type === 'bell') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, ctx.currentTime); // B5
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.2);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 1.2);
+                }
+            } catch (e) {
+                console.warn('AudioContext not allowed or supported', e);
+            }
+        };
+
+        // UI Helpers
+        window.showToast = function(title, msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').innerText = title;
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-[-150%]');
+                toast.classList.add('translate-y-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0');
+                toast.classList.add('translate-y-[-150%]');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 300);
+            }, 4000);
+        };
+
+        window.toggleLoading = function(show, text = 'Memproses...') {
+            const overlay = document.getElementById('loadingOverlay');
+            document.getElementById('loadingText').innerText = text;
+            if (show) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        };
+
+        window.toggleDarkMode = function() {
+            document.documentElement.classList.toggle('dark');
+        };
+
+        window.toggleFullscreen = function() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch((err) => {
+                    console.log(`Gagal mengaktifkan mode fullscreen: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        };
+
+        window.changeSchoolName = function() {
+            const newName = prompt('Masukkan Nama Sekolah atau Event Anda:', schoolName);
+            if (newName && newName.trim() !== '') {
+                schoolName = newName.trim();
+                localStorage.setItem('schoolName', schoolName);
+                updateSchoolNameUI();
+            }
+        };
+
+        function updateSchoolNameUI() {
+            document.getElementById('headerSchoolName').innerText = schoolName;
+            document.getElementById('footerSchoolName').innerText = schoolName;
+        }
+
+        window.switchLandingTab = function(target) {
+            const tabJoin = document.getElementById('tabJoin');
+            const tabHost = document.getElementById('tabHost');
+            const panelJoin = document.getElementById('panelJoin');
+            const panelHost = document.getElementById('panelHost');
+
+            if (target === 'join') {
+                tabJoin.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-white dark:bg-slate-800 shadow text-brand-navy dark:text-white";
+                tabHost.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all text-slate-500 dark:text-slate-400";
+                panelJoin.classList.remove('hidden');
+                panelHost.classList.add('hidden');
+            } else {
+                tabHost.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-white dark:bg-slate-800 shadow text-brand-navy dark:text-white";
+                tabJoin.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all text-slate-500 dark:text-slate-400";
+                panelHost.classList.remove('hidden');
+                panelJoin.classList.add('hidden');
+            }
+        };
+
+        // --- AUTHENTICATION INITS ---
+        const initAuth = async () => {
+            toggleLoading(true, "Menghubungkan ke jaringan kuis...");
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Gagal melakukan login anonim", error);
+                showToast("Koneksi Gagal", "Gagal menghubungi auth server, mohon segarkan halaman.", "error");
+            } finally {
+                toggleLoading(false);
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('btnCustomSchool').classList.remove('hidden');
+            }
+        });
+
+        // Initialize Firebase
+        initAuth();
+        updateSchoolNameUI();
+
+        // --- ACTIONS: CREATE ROOM (HOST) ---
+        window.createRoomAction = async function() {
+            const hostName = document.getElementById('hostName').value.trim();
+            if (!hostName) {
+                showToast("Peringatan", "Silakan masukkan nama Juri/Host terlebih dahulu.");
+                return;
+            }
+
+            if (!currentUser) {
+                showToast("Koneksi Lambat", "Sistem sedang mengaktifkan server kuis. Silakan tunggu 3 detik dan coba lagi.");
+                return;
+            }
+
+            toggleLoading(true, "Membuat ruang pertandingan...");
+
+            // Generate Room Code (5 digits)
+            const roomCode = Math.floor(10000 + Math.random() * 90000).toString();
+            currentRoomId = roomCode;
+            role = 'host';
+
+            // Document path: /artifacts/{appId}/public/data/{collectionName}
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', roomCode);
+
+            const initialRoomState = {
+                roomId: roomCode,
+                hostId: currentUser.uid,
+                hostName: hostName,
+                createdAt: new Date().toISOString(),
+                status: 'lobby', // lobby, playing, gameover
+                activeQuestionIndex: 0,
+                gameMode: 'biasa', // biasa, rebutan
+                timerDuration: 0,
+                timerExpiresAt: 0,
+                timerRunning: false,
+                teams: [], // max 4 teams: [{id, name, score, lastAnswer, answerSubmitted, timestamp}]
+                buzzedInTeam: null, // id of team buzzing in
+                currentQuestions: defaultQuestions,
+                schoolName: schoolName
+            };
+
+            try {
+                await setDoc(roomRef, initialRoomState);
+                setupRoomRealtimeListener(roomCode);
+                switchScreen('screenLobby');
+                document.getElementById('lobbyCodeDisplay').innerText = roomCode;
+                document.getElementById('lobbyHostControl').classList.remove('hidden');
+                document.getElementById('lobbyPlayerControl').classList.add('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal Membuat Room", "Gagal menyimpan ruang baru di server.");
+            } finally {
+                toggleLoading(false);
+            }
+        };
+
+        // --- ACTIONS: JOIN ROOM (PLAYER) ---
+        window.joinRoomAction = async function() {
+            const teamName = document.getElementById('playerTeamName').value.trim();
+            const roomCode = document.getElementById('playerRoomCode').value.trim().toUpperCase();
+
+            if (!teamName || !roomCode) {
+                showToast("Lengkapi Formulir", "Masukkan nama tim dan kode room dengan benar.");
+                return;
+            }
+
+            if (!currentUser) {
+                showToast("Koneksi Lambat", "Sistem masih menyambungkan jaringan kuis.");
+                return;
+            }
+
+            toggleLoading(true, "Bergabung ke ruang kuis...");
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', roomCode);
+
+            try {
+                const roomSnap = await getDoc(roomRef);
+                if (!roomSnap.exists()) {
+                    showToast("Room Tidak Ditemukan", "Kode room tidak valid atau telah kedaluwarsa.");
+                    toggleLoading(false);
+                    return;
+                }
+
+                const roomData = roomSnap.data();
+                
+                if (roomData.status !== 'lobby') {
+                    showToast("Kuis Sedang Berlangsung", "Sayang sekali, kuis sudah berjalan dan pendaftaran ditutup.");
+                    toggleLoading(false);
+                    return;
+                }
+
+                const existingTeams = roomData.teams || [];
+                if (existingTeams.length >= 4) {
+                    showToast("Kapasitas Penuh", "Maksimal hanya 4 tim yang diizinkan untuk bergabung.");
+                    toggleLoading(false);
+                    return;
+                }
+
+                // Check if name is taken
+                if (existingTeams.some(t => t.name.toLowerCase() === teamName.toLowerCase())) {
+                    showToast("Nama Tim Terpakai", "Nama tim ini sudah dipakai oleh tim lain di dalam room.");
+                    toggleLoading(false);
+                    return;
+                }
+
+                const teamId = currentUser.uid;
+                const newTeamObj = {
+                    id: teamId,
+                    name: teamName,
+                    score: 0,
+                    lastAnswer: '',
+                    answerSubmitted: false,
+                    lastBuzzTime: 0
+                };
+
+                // Add to teams list
+                await updateDoc(roomRef, {
+                    teams: arrayUnion(newTeamObj)
+                });
+
+                currentRoomId = roomCode;
+                role = 'player';
+
+                setupRoomRealtimeListener(roomCode);
+                switchScreen('screenLobby');
+                document.getElementById('lobbyCodeDisplay').innerText = roomCode;
+                document.getElementById('lobbyHostControl').classList.add('hidden');
+                document.getElementById('lobbyPlayerControl').classList.remove('hidden');
+
+                // Personalize Player Header Info
+                document.getElementById('playerTeamDisplay').innerText = teamName;
+                document.getElementById('playerAvatar').innerText = teamName.charAt(0).toUpperCase();
+
+            } catch (err) {
+                console.error(err);
+                showToast("Sistem Error", "Gagal memproses pendaftaran ke room.");
+            } finally {
+                toggleLoading(false);
+            }
+        };
+
+        // --- REALTIME LISTENER FOR ROOM STATE ---
+        function setupRoomRealtimeListener(roomCode) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', roomCode);
+            
+            unsubscribeRoomListener = onSnapshot(roomRef, (docSnap) => {
+                if (!docSnap.exists()) return;
+
+                const data = docSnap.data();
+                activeRoomData = data;
+                activeQuestions = data.currentQuestions || [];
+
+                // Live update school name if changed
+                if (data.schoolName && data.schoolName !== schoolName) {
+                    schoolName = data.schoolName;
+                    updateSchoolNameUI();
+                }
+
+                if (data.status === 'lobby') {
+                    renderLobby(data);
+                } else if (data.status === 'playing') {
+                    if (role === 'host') {
+                        renderHostDashboard(data);
+                    } else if (role === 'player') {
+                        renderPlayerDashboard(data);
+                    }
+                } else if (data.status === 'gameover') {
+                    renderGameOver(data);
+                }
+            }, (error) => {
+                console.error("Firestore Listener error:", error);
+            });
+        }
+
+        // --- RENDER LOBBY ---
+        function renderLobby(data) {
+            const teams = data.teams || [];
+            document.getElementById('lobbyCount').innerText = teams.length;
+            
+            const listContainer = document.getElementById('lobbyTeamsList');
+            if (teams.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 dark:text-slate-500 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                        <i class="fa-solid fa-users-slash text-3xl mb-2"></i>
+                        <p class="text-xs">Belum ada tim yang bergabung</p>
+                    </div>`;
+                return;
+            }
+
+            listContainer.innerHTML = teams.map((team, idx) => `
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="font-black text-slate-300 dark:text-slate-700 text-lg">#${idx+1}</span>
+                        <div class="h-9 w-9 bg-brand-navy dark:bg-slate-800 text-brand-gold font-bold flex items-center justify-center rounded-lg">
+                            ${team.name.charAt(0).toUpperCase()}
+                        </div>
+                        <span class="font-bold text-slate-800 dark:text-slate-200">${team.name}</span>
+                    </div>
+                    <span class="text-xs text-emerald-500 font-bold flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Ready
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // --- ACTIONS: START GAME ---
+        window.startGameAction = async function() {
+            if (!activeRoomData || activeRoomData.teams.length === 0) {
+                showToast("Peserta Kosong", "Minimal harus ada 1 tim bergabung sebelum permainan dimulai.");
+                return;
+            }
+
+            toggleLoading(true, "Memulai pertandingan kuis...");
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+
+            try {
+                await updateDoc(roomRef, {
+                    status: 'playing',
+                    activeQuestionIndex: 0,
+                    buzzedInTeam: null
+                });
+                playSFX('bell');
+            } catch (err) {
+                showToast("Error", "Gagal meluncurkan kuis.");
+            } finally {
+                toggleLoading(false);
+            }
+        };
+
+        // --- RENDER HOST DASHBOARD ---
+        let lastBuzzerState = null;
+        function renderHostDashboard(data) {
+            switchScreen('screenHostDashboard');
+            document.getElementById('hostRoomDisplay').innerText = `ROOM : ${data.roomId}`;
+
+            // Render Active Question
+            const idx = data.activeQuestionIndex || 0;
+            const currentQ = activeQuestions[idx];
+
+            if (currentQ) {
+                document.getElementById('hostQCategory').innerText = `Kategori: ${currentQ.category}`;
+                document.getElementById('hostQDifficulty').innerText = `Kesulitan: ${currentQ.difficulty}`;
+                document.getElementById('hostQuestionText').innerText = `${idx + 1}. ${currentQ.question}`;
+                document.getElementById('hostCorrectAnswer').innerText = currentQ.correctAnswer;
+            }
+
+            // Sync Game Mode UI
+            const btnBiasa = document.getElementById('btnModeBiasa');
+            const btnRebutan = document.getElementById('btnModeRebutan');
+            if (data.gameMode === 'biasa') {
+                btnBiasa.className = "px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-brand-navy text-white dark:bg-slate-800 dark:text-brand-gold shadow";
+                btnRebutan.className = "px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 dark:text-slate-400";
+                document.getElementById('buzzerWinnerBox').classList.add('hidden');
+            } else {
+                btnRebutan.className = "px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-red-600 text-white shadow";
+                btnBiasa.className = "px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 dark:text-slate-400";
+                
+                // Show Buzzer Winner
+                if (data.buzzedInTeam) {
+                    const buzzedTeamObj = data.teams.find(t => t.id === data.buzzedInTeam);
+                    if (buzzedTeamObj) {
+                        document.getElementById('buzzerWinnerBox').classList.remove('hidden');
+                        document.getElementById('buzzerWinnerTeam').innerText = buzzedTeamObj.name;
+                        
+                        // Play sound when new buzz-in occurs
+                        if (lastBuzzerState !== data.buzzedInTeam) {
+                            playSFX('buzz');
+                            lastBuzzerState = data.buzzedInTeam;
+                        }
+                    }
+                } else {
+                    document.getElementById('buzzerWinnerBox').classList.add('hidden');
+                    lastBuzzerState = null;
+                }
+            }
+
+            // Render Submissions Realtime
+            const liveAnswersList = document.getElementById('hostLiveAnswers');
+            const teams = data.teams || [];
+            
+            if (teams.length === 0) {
+                liveAnswersList.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada tim terdaftar.</p>`;
+            } else {
+                liveAnswersList.innerHTML = teams.map(team => {
+                    const ansSubmitted = team.answerSubmitted;
+                    return `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-sm">
+                        <div>
+                            <span class="font-extrabold text-slate-800 dark:text-slate-200">${team.name}</span>
+                            <div class="mt-1 flex items-center gap-2">
+                                <span class="text-xs text-slate-400">Jawaban:</span>
+                                <strong class="text-xs text-brand-navyLight dark:text-brand-gold font-bold">
+                                    ${ansSubmitted ? team.lastAnswer : '<i>Menunggu Jawaban...</i>'}
+                                </strong>
+                            </div>
+                        </div>
+                        
+                        <!-- Juri Scoring Buttons -->
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="changeScore('${team.id}', 100)" class="px-2.5 py-1.5 bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 rounded-lg text-xs font-bold transition flex items-center gap-0.5">
+                                <i class="fa-solid fa-plus text-[10px]"></i>100
+                            </button>
+                            <button onclick="changeScore('${team.id}', 150)" class="px-2.5 py-1.5 bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg text-xs font-bold transition flex items-center gap-0.5">
+                                <i class="fa-solid fa-plus text-[10px]"></i>150
+                            </button>
+                            <button onclick="changeScore('${team.id}', -50)" class="px-2.5 py-1.5 bg-rose-100 text-rose-800 hover:bg-rose-200 dark:bg-rose-950/50 dark:text-rose-300 rounded-lg text-xs font-bold transition flex items-center gap-0.5">
+                                <i class="fa-solid fa-minus text-[10px]"></i>50
+                            </button>
+                            <button onclick="changeScore('${team.id}', -100)" class="px-2.5 py-1.5 bg-rose-600 text-white hover:bg-rose-700 rounded-lg text-xs font-bold transition flex items-center gap-0.5">
+                                <i class="fa-solid fa-minus text-[10px]"></i>100
+                            </button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Sync Host Timer Display
+            updateTimerDisplayHost(data);
+
+            // Render Host Live Scoreboard Leaderboard
+            renderLeaderboardList(teams, 'hostLeaderboardList');
+
+            // Render Questions List database
+            renderQuestionsDatabaseTable();
+        }
+
+        // --- RENDER PLAYER DASHBOARD ---
+        function renderPlayerDashboard(data) {
+            switchScreen('screenPlayerDashboard');
+
+            // Find current player state
+            const myTeam = data.teams.find(t => t.id === currentUser.uid);
+            if (myTeam) {
+                document.getElementById('playerScoreDisplay').innerText = myTeam.score;
+            }
+
+            // Render Question Text
+            const idx = data.activeQuestionIndex || 0;
+            const currentQ = activeQuestions[idx];
+
+            if (currentQ) {
+                document.getElementById('playerQCategory').innerText = currentQ.category;
+                document.getElementById('playerQuestionText').innerText = `${idx + 1}. ${currentQ.question}`;
+            }
+
+            // Handle Realtime Timer countdowns
+            updateTimerDisplayPlayer(data);
+
+            // Handle REBUTAN or REGULAR panel visibility
+            const buzzerSection = document.getElementById('playerBuzzerSection');
+            const responseSection = document.getElementById('playerResponseSection');
+            const playerResponseStatusMsg = document.getElementById('playerResponseStatusMsg');
+
+            if (data.gameMode === 'rebutan') {
+                if (data.buzzedInTeam === null) {
+                    // Nobodys buzzed yet, show buzzer
+                    buzzerSection.classList.remove('hidden');
+                    responseSection.classList.add('hidden');
+                } else if (data.buzzedInTeam === currentUser.uid) {
+                    // We buzzed first! Give answering access
+                    buzzerSection.classList.add('hidden');
+                    responseSection.classList.remove('hidden');
+                    playerResponseStatusMsg.innerText = "Anda Tercepat! Kirimkan jawaban tim Anda sekarang.";
+                } else {
+                    // Other team buzzed, block input
+                    buzzerSection.classList.add('hidden');
+                    responseSection.classList.remove('hidden');
+                    playerResponseStatusMsg.innerText = "Tim lain mendapatkan hak jawab terlebih dahulu.";
+                    // Disable submit button
+                    document.getElementById('btnPlayerSubmit').disabled = true;
+                    document.getElementById('playerAnswerInput').disabled = true;
+                }
+            } else {
+                // Biasa mode
+                buzzerSection.classList.add('hidden');
+                responseSection.classList.remove('hidden');
+                playerResponseStatusMsg.innerText = "Tuliskan jawaban terbaik tim Anda di bawah ini!";
+                document.getElementById('btnPlayerSubmit').disabled = false;
+                document.getElementById('playerAnswerInput').disabled = false;
+            }
+
+            // Lockout input if timer ended
+            if (data.timerRunning) {
+                const now = Date.now();
+                if (now > data.timerExpiresAt) {
+                    document.getElementById('btnPlayerSubmit').disabled = true;
+                    document.getElementById('playerAnswerInput').disabled = true;
+                    playerResponseStatusMsg.innerText = "Waktu Habis! Pengiriman jawaban ditutup.";
+                }
+            }
+        }
+
+        // --- RENDER GAME OVER SCREEN ---
+        function renderGameOver(data) {
+            switchScreen('screenGameOver');
+            const teams = data.teams || [];
+            
+            // Sort teams descending
+            const sortedTeams = [...teams].sort((a,b) => b.score - a.score);
+
+            const podiumContainer = document.getElementById('podiumList');
+            podiumContainer.innerHTML = sortedTeams.map((team, idx) => {
+                let badge = '🎖️';
+                let style = 'bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200';
+                
+                if (idx === 0) {
+                    badge = '🥇 JUARA 1';
+                    style = 'bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 border-brand-gold glow-gold scale-105';
+                } else if (idx === 1) {
+                    badge = '🥈 JUARA 2';
+                    style = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300';
+                } else if (idx === 2) {
+                    badge = '🥉 JUARA 3';
+                    style = 'bg-amber-100/30 dark:bg-amber-950/10 text-amber-700 dark:text-amber-400 border-amber-600/30';
+                }
+
+                return `
+                <div class="flex items-center justify-between p-5 rounded-2xl border-2 shadow-sm transition-all ${style}">
+                    <div class="flex items-center gap-4">
+                        <span class="font-bold text-sm px-2.5 py-1 rounded-lg bg-white/50 dark:bg-black/30 shadow-inner">${badge}</span>
+                        <span class="font-extrabold text-lg">${team.name}</span>
+                    </div>
+                    <span class="text-2xl font-black">${team.score} PTS</span>
+                </div>`;
+            }).join('');
+
+            // Fire Confetti for Winner
+            if (role === 'host') {
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        // --- TIMER CALCULATION HELPERS ---
+        let timerInterval = null;
+
+        function updateTimerDisplayHost(data) {
+            clearInterval(timerInterval);
+            const timerText = document.getElementById('hostTimerText');
+
+            if (!data.timerRunning) {
+                timerText.innerText = "00s";
+                return;
+            }
+
+            timerInterval = setInterval(() => {
+                const now = Date.now();
+                const timeLeft = Math.max(0, Math.ceil((data.timerExpiresAt - now) / 1000));
+                
+                timerText.innerText = `${timeLeft.toString().padStart(2, '0')}s`;
+
+                // If timer reaches 0, close window, make beep sound
+                if (timeLeft === 0) {
+                    clearInterval(timerInterval);
+                    timerText.innerText = "Waktu Habis!";
+                    playSFX('wrong');
+                }
+            }, 250);
+        }
+
+        function updateTimerDisplayPlayer(data) {
+            clearInterval(timerInterval);
+            const timerText = document.getElementById('playerTimerText');
+            const progress = document.getElementById('playerTimerProgress');
+
+            if (!data.timerRunning) {
+                timerText.innerText = "00s";
+                progress.style.width = "100%";
+                return;
+            }
+
+            timerInterval = setInterval(() => {
+                const now = Date.now();
+                const totalDuration = data.timerDuration * 1000;
+                const expiresAt = data.timerExpiresAt;
+                const timeLeftMs = Math.max(0, expiresAt - now);
+                const timeLeftSec = Math.ceil(timeLeftMs / 1000);
+
+                timerText.innerText = `${timeLeftSec.toString().padStart(2, '0')}s`;
+                
+                const percent = (timeLeftMs / totalDuration) * 10000; // scaling logic
+                progress.style.width = `${Math.min(100, percent)}%`;
+
+                if (timeLeftMs === 0) {
+                    clearInterval(timerInterval);
+                    timerText.innerText = "Waktu Habis!";
+                    progress.style.width = "0%";
+                    // Disable all actions
+                    document.getElementById('btnPlayerSubmit').disabled = true;
+                    document.getElementById('playerAnswerInput').disabled = true;
+                }
+            }, 100);
+        }
+
+        // --- HOST SYSTEM CONTROLS ---
+        window.setGameMode = async function(mode) {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            try {
+                await updateDoc(roomRef, {
+                    gameMode: mode,
+                    buzzedInTeam: null
+                });
+                showToast("Mode Kuis", `Berhasil mengubah sistem kuis menjadi mode: ${mode.toUpperCase()}`);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.startTimer = async function(seconds) {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            const now = Date.now();
+            const expiresAt = now + (seconds * 1000);
+
+            try {
+                await updateDoc(roomRef, {
+                    timerRunning: true,
+                    timerDuration: seconds,
+                    timerExpiresAt: expiresAt
+                });
+                playSFX('bell');
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.resetTimer = async function() {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            try {
+                await updateDoc(roomRef, {
+                    timerRunning: false,
+                    timerDuration: 0,
+                    timerExpiresAt: 0
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.changeScore = async function(teamId, scoreDelta) {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const sfDoc = await transaction.get(roomRef);
+                    if (!sfDoc.exists()) return;
+
+                    const teams = sfDoc.data().teams || [];
+                    const updatedTeams = teams.map(t => {
+                        if (t.id === teamId) {
+                            const newScore = t.score + scoreDelta;
+                            return { ...t, score: newScore };
+                        }
+                        return t;
+                    });
+
+                    transaction.update(roomRef, { teams: updatedTeams });
+                });
+
+                if (scoreDelta > 0) {
+                    playSFX('correct');
+                } else {
+                    playSFX('wrong');
+                }
+                showToast("Skor Diperbarui", `Skor berhasil diperbarui.`);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.grantAnsweringRights = async function() {
+            // Give buzzer winner right to submit
+            showToast("Buzzer Sukses", "Berikan instruksi agar tim tersebut segera melayangkan jawabannya!");
+        };
+
+        window.resetBuzzer = async function() {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            try {
+                await updateDoc(roomRef, {
+                    buzzedInTeam: null
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.nextQuestionAction = async function() {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            const nextIdx = (activeRoomData.activeQuestionIndex || 0) + 1;
+
+            if (nextIdx >= activeQuestions.length) {
+                showToast("Soal Selesai", "Ini adalah soal terakhir. Klik 'Akhiri Pertandingan' untuk melihat klasemen final.");
+                return;
+            }
+
+            // Reset player submission states on next question
+            const resetTeams = activeRoomData.teams.map(t => ({
+                ...t,
+                lastAnswer: '',
+                answerSubmitted: false
+            }));
+
+            try {
+                await updateDoc(roomRef, {
+                    activeQuestionIndex: nextIdx,
+                    buzzedInTeam: null,
+                    timerRunning: false,
+                    teams: resetTeams
+                });
+                playSFX('bell');
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.randomizeQuestions = async function() {
+            if (!activeRoomData) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            
+            // Randomize activeQuestions array
+            const shuffled = [...activeQuestions].sort(() => Math.random() - 0.5);
+
+            try {
+                await updateDoc(roomRef, {
+                    currentQuestions: shuffled,
+                    activeQuestionIndex: 0
+                });
+                showToast("Soal Diacak", "Database soal kuis berhasil diacak otomatis!");
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.endGameAction = async function() {
+            if (!confirm("Apakah Anda yakin ingin menyelesaikan kuis sekarang?")) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            try {
+                await updateDoc(roomRef, { status: 'gameover' });
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.restartLobby = async function() {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            
+            // Reset scores & status
+            const resetTeams = activeRoomData.teams.map(t => ({
+                ...t,
+                score: 0,
+                lastAnswer: '',
+                answerSubmitted: false
+            }));
+
+            try {
+                await updateDoc(roomRef, {
+                    status: 'lobby',
+                    activeQuestionIndex: 0,
+                    buzzedInTeam: null,
+                    teams: resetTeams
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        // --- PLAYER ACTIONS ---
+        window.buzzInAction = async function() {
+            if (!activeRoomData || activeRoomData.buzzedInTeam !== null) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const sfDoc = await transaction.get(roomRef);
+                    if (!sfDoc.exists()) return;
+
+                    const roomVal = sfDoc.data();
+                    if (roomVal.buzzedInTeam === null) {
+                        transaction.update(roomRef, {
+                            buzzedInTeam: currentUser.uid
+                        });
+                    }
+                });
+            } catch (err) {
+                console.error("Buzzer clash:", err);
+            }
+        };
+
+        window.submitAnswerAction = async function() {
+            const answerVal = document.getElementById('playerAnswerInput').value.trim();
+            if (!answerVal) {
+                showToast("Form Kosong", "Masukkan jawaban tim Anda terlebih dahulu.");
+                return;
+            }
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const sfDoc = await transaction.get(roomRef);
+                    if (!sfDoc.exists()) return;
+
+                    const teams = sfDoc.data().teams || [];
+                    const updatedTeams = teams.map(t => {
+                        if (t.id === currentUser.uid) {
+                            return { ...t, lastAnswer: answerVal, answerSubmitted: true };
+                        }
+                        return t;
+                    });
+
+                    transaction.update(roomRef, { teams: updatedTeams });
+                });
+
+                showToast("Berhasil Terkirim", "Jawaban tim Anda telah dikirim ke Juri.");
+                document.getElementById('playerAnswerInput').value = '';
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        // --- DATABASE QUESTIONS TABLE RENDER ---
+        function renderQuestionsDatabaseTable() {
+            const table = document.getElementById('hostQuestionsTable');
+            table.innerHTML = activeQuestions.map((q, idx) => `
+                <tr class="border-b border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                    <td class="py-2.5 font-bold">${idx + 1}</td>
+                    <td class="py-2.5 max-w-xs truncate">${q.question}</td>
+                    <td class="py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">${q.correctAnswer}</td>
+                    <td class="py-2.5">
+                        <button onclick="deleteQuestion('${q.id}')" class="text-rose-600 hover:text-rose-800 transition" title="Hapus Soal">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.toggleAddQuestionModal = function(show) {
+            const modal = document.getElementById('addQuestionModal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        };
+
+        window.addQuestionAction = async function() {
+            const cat = document.getElementById('modalCategory').value.trim() || 'Umum';
+            const quest = document.getElementById('modalQuestion').value.trim();
+            const ans = document.getElementById('modalCorrectAnswer').value.trim();
+            const diff = document.getElementById('modalDifficulty').value;
+
+            if (!quest || !ans) {
+                showToast("Lengkapi Form", "Mohon isi pertanyaan dan jawaban benar.");
+                return;
+            }
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            const newQ = {
+                id: 'q_' + Date.now(),
+                category: cat,
+                question: quest,
+                correctAnswer: ans,
+                difficulty: diff
+            };
+
+            const updatedQuestionsList = [...activeQuestions, newQ];
+
+            try {
+                await updateDoc(roomRef, {
+                    currentQuestions: updatedQuestionsList
+                });
+                toggleAddQuestionModal(false);
+                showToast("Berhasil", "Soal kuis baru berhasil ditambahkan!");
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.deleteQuestion = async function(id) {
+            if (!confirm("Apakah Anda yakin ingin menghapus soal ini?")) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', currentRoomId);
+            const filtered = activeQuestions.filter(q => q.id !== id);
+
+            try {
+                await updateDoc(roomRef, {
+                    currentQuestions: filtered
+                });
+                showToast("Soal Dihapus", "Soal berhasil dihapus dari database.");
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        // --- EXPORT PDF GENERATOR (Laporan Akhir Kuis) ---
+        window.exportToPDF = function() {
+            if (!activeRoomData) return;
+            const { jsPDF } = window.jspdf;
+            const docPdf = new jsPDF();
+            
+            const title = `LAPORAN PERTANDINGAN CERDAS CERMAT - ${schoolName.toUpperCase()}`;
+            const roomCodeText = `Kode Room: ${activeRoomData.roomId}`;
+            const juriText = `Host / Juri: ${activeRoomData.hostName}`;
+            const dateText = `Tanggal: ${new Date().toLocaleDateString('id-ID')}`;
+
+            docPdf.setFont("helvetica", "bold");
+            docPdf.setFontSize(16);
+            docPdf.text(title, 14, 20);
+            
+            docPdf.setFont("helvetica", "normal");
+            docPdf.setFontSize(10);
+            docPdf.text(roomCodeText, 14, 28);
+            docPdf.text(juriText, 14, 34);
+            docPdf.text(dateText, 14, 40);
+
+            docPdf.line(14, 45, 196, 45);
+
+            docPdf.setFont("helvetica", "bold");
+            docPdf.setFontSize(12);
+            docPdf.text("KLASEMEN AKHIR SKOR:", 14, 55);
+
+            const sortedTeams = [...activeRoomData.teams].sort((a,b) => b.score - a.score);
+            let y = 65;
+            sortedTeams.forEach((t, i) => {
+                docPdf.setFont("helvetica", "bold");
+                docPdf.text(`${i + 1}. ${t.name}`, 14, y);
+                docPdf.setFont("helvetica", "normal");
+                docPdf.text(`Skor: ${t.score} PTS`, 120, y);
+                y += 10;
+            });
+
+            docPdf.line(14, y + 5, 196, y + 5);
+            docPdf.setFontSize(9);
+            docPdf.text("Dibuat otomatis oleh platform SMART CERMAT.", 14, y + 15);
+
+            docPdf.save(`Hasil_Cerdas_Cermat_Room_${activeRoomData.roomId}.pdf`);
+            showToast("PDF Berhasil", "Berkas laporan kompetisi berhasil diunduh.");
+        };
+
+        // --- LEADERBOARD BUILDERS ---
+        function renderLeaderboardList(teams, containerId) {
+            const list = document.getElementById(containerId);
+            const sorted = [...teams].sort((a,b) => b.score - a.score);
+
+            if (sorted.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada tim terdaftar.</p>`;
+                return;
+            }
+
+            list.innerHTML = sorted.map((team, idx) => {
+                let badgeColor = "bg-slate-100 dark:bg-slate-900 text-slate-500";
+                if (idx === 0) badgeColor = "bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-extrabold";
+                else if (idx === 1) badgeColor = "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300";
+
+                return `
+                <div class="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs ${badgeColor}">
+                            ${idx + 1}
+                        </span>
+                        <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${team.name}</span>
+                    </div>
+                    <span class="font-extrabold text-sm text-brand-gold">${team.score} PTS</span>
+                </div>`;
+            }).join('');
+        }
+
+        // --- MAIN PAGE SWITCHING ---
+        function switchScreen(screenId) {
+            const screens = ['screenLanding', 'screenLobby', 'screenHostDashboard', 'screenPlayerDashboard', 'screenGameOver'];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (id === screenId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
